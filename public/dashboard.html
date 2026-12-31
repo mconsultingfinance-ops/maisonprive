@@ -41,7 +41,7 @@
     <div class="bg-white rounded-2xl border border-stone-100 p-6 mb-8">
       <div class="flex justify-between items-center mb-6">
         <h2 class="text-xl font-medium">Mijn advertenties</h2>
-        <button onclick="document.getElementById('postForm').classList.remove('hidden')" class="bg-amber-700 text-white px-5 py-2 rounded-full text-sm">Nieuwe advertentie</button>
+        <button onclick="document.getElementById('postForm').classList.remove('hidden'); document.querySelector('#postForm h3').textContent='Nieuwe advertentie'; document.querySelector('#postForm button').textContent='Plaatsen'; document.querySelector('#postForm button').onclick=postAd;" class="bg-amber-700 text-white px-5 py-2 rounded-full text-sm">Nieuwe advertentie</button>
       </div>
       <div id="myAds" class="space-y-4"></div>
     </div>
@@ -84,6 +84,7 @@
       const data = await res.json();
       document.getElementById('subName').textContent = data.user.subscription || 'Geen';
       document.getElementById('adCount').textContent = data.ads.length;
+      window.myAdsData = data.ads;
       const container = document.getElementById('myAds');
       if (data.ads.length === 0) {
         container.innerHTML = '<p class="text-stone-500 text-sm">Nog geen advertenties.</p>';
@@ -92,7 +93,7 @@
       container.innerHTML = data.ads.map(ad => `
         <div class="flex justify-between items-center border-b border-stone-100 pb-4">
           <div>
-            <p class="font-medium">${ad.name}, ${ad.age}j – ${ad.category} ${ad.location}</p>
+            <p class="font-medium">${ad.name}, ${ad.age || ''}j – ${ad.category} ${ad.location}</p>
             <p class="text-sm text-stone-500">${ad.boosted ? 'Boost actief' : 'Standaard'}</p>
           </div>
           <div class="flex gap-3">
@@ -180,7 +181,53 @@
       loadMe();
     }
 
-    function editAd(id) { alert('Bewerken komt binnenkort. Gebruik verwijderen + opnieuw plaatsen voor nu.'); }
+    function editAd(id) {
+      const ad = window.myAdsData?.find(a => a.id === id);
+      if (!ad) { alert('Advertentie niet gevonden'); return; }
+      document.getElementById('postForm').classList.remove('hidden');
+      document.getElementById('newName').value = ad.name || '';
+      document.getElementById('newAge').value = ad.age || '';
+      document.getElementById('newCat').value = ad.category || '';
+      document.getElementById('newSub').value = ad.subcategory || '';
+      document.getElementById('newLoc').value = ad.location || '';
+      document.getElementById('newPrice').value = ad.price || '';
+      document.getElementById('newDesc').value = ad.description || '';
+      document.getElementById('newPhone').value = ad.phone || '';
+      document.querySelector('#postForm h3').textContent = 'Advertentie bewerken';
+      document.querySelector('#postForm button').onclick = () => updateAd(id);
+      document.querySelector('#postForm button').textContent = 'Opslaan';
+    }
+
+    async function updateAd(id) {
+      const fileInput = document.getElementById('newPhoto');
+      let photo = null;
+      if (fileInput.files[0]) {
+        try { photo = await compressImage(fileInput.files[0]); } catch(e) { console.error(e); }
+      }
+      const body = {
+        name: document.getElementById('newName').value,
+        age: parseInt(document.getElementById('newAge').value) || null,
+        category: document.getElementById('newCat').value,
+        subcategory: document.getElementById('newSub').value || null,
+        location: document.getElementById('newLoc').value,
+        price: parseInt(document.getElementById('newPrice').value) || null,
+        description: document.getElementById('newDesc').value,
+        phone: document.getElementById('newPhone').value
+      };
+      if (photo) body.photo = photo;
+      const res = await fetch('/api/ads/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data.ok) {
+        alert('Advertentie bijgewerkt!');
+        location.reload();
+      } else {
+        alert(data.error || 'Bewerken mislukt');
+      }
+    }
 
     loadMe();
   </script>
