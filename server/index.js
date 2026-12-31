@@ -10,17 +10,9 @@ let db = { users: [], ads: [] };
 if (fs.existsSync(DB_FILE)) {
   db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
 } else {
-  // Seed
   db.ads = [
-    { id: 1, name: 'Laura', age: 28, category: 'Privé', subcategory: 'Dames', location: 'Antwerpen', description: 'Rustige en aandachtige ontvangst in een comfortabele omgeving. Ik zorg voor een ontspannen en persoonlijke ervaring.', phone: '0470 12 34 56', boosted: 1, user_id: null, price: 150 },
-    { id: 2, name: 'Sophie', age: 32, category: 'Escort', subcategory: 'Dames', location: 'Gent', description: 'Stijlvol gezelschap voor een avond of langer. Discreet en met oog voor detail.', phone: '0495 67 89 01', boosted: 0, user_id: null, price: 200 },
-    { id: 3, name: 'Elena', age: 25, category: 'Massage', subcategory: '', location: 'Brussel', description: 'Kalmerende massage die lichaam en geest laat ontspannen.', phone: '0468 22 33 44', boosted: 0, user_id: null, price: 80 },
-    { id: 4, name: 'Couple M&J', age: 35, category: 'Swingers', subcategory: 'Koppels', location: 'Limburg', description: 'Gezellig en open koppel dat graag nieuwe mensen ontmoet.', phone: '0478 99 88 77', boosted: 0, user_id: null, price: 0 },
-    { id: 5, name: 'Nira', age: 30, category: 'Massage', subcategory: '', location: 'Leuven', description: 'Thai-geïnspireerde massage met focus op ontspanning.', phone: '0492 11 22 33', boosted: 1, user_id: null, price: 90 },
-    { id: 6, name: 'Alex', age: 29, category: 'Escort', subcategory: 'Gigolo', location: 'Antwerpen', description: 'Betrouwbaar en attent gezelschap. Flexibel in planning.', phone: '0476 55 66 77', boosted: 0, user_id: null, price: 180 },
-    { id: 7, name: 'Lina', age: 27, category: 'Privé', subcategory: 'Dames', location: 'Brussel', description: 'Warme ontvangst met veel aandacht voor jouw comfort.', phone: '0488 33 44 55', boosted: 0, user_id: null, price: 140 },
-    { id: 8, name: 'Mia', age: 31, category: 'Escort', subcategory: 'Dames', location: 'Gent', description: 'Elegante begeleiding voor een bijzondere avond of privé-moment.', phone: '0471 22 33 44', boosted: 1, user_id: null, price: 220 },
-    { id: 9, name: 'Job: Hostess gezocht', age: 0, category: 'Jobs', subcategory: '', location: 'Antwerpen', description: 'Privéhuis zoekt discrete en vriendelijke hostess. Flexibele uren.', phone: 'info@maisonprive.be', boosted: 0, user_id: null, price: 0 },
+    { id: 1, name: 'Laura', age: 28, category: 'Privé', subcategory: 'Dames', location: 'Antwerpen', description: 'Rustige en aandachtige ontvangst in een comfortabele omgeving.', phone: '0470 12 34 56', boosted: 1, user_id: null, price: 150 },
+    { id: 2, name: 'Sophie', age: 32, category: 'Escort', subcategory: 'Dames', location: 'Gent', description: 'Stijlvol gezelschap voor een avond of langer.', phone: '0495 67 89 01', boosted: 0, user_id: null, price: 200 }
   ];
   save();
 }
@@ -30,43 +22,75 @@ function save() { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 function hash(pw) { return crypto.createHash('sha256').update(pw).digest('hex'); }
 
 function parseBody(req) {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     let body = '';
-    req.on('data', c => body += c);
-    req.on('end', () => resolve(body ? JSON.parse(body) : {}));
+    let size = 0;
+    req.on('data', c => {
+      size += c.length;
+      if (size > 1024 * 1024) { reject(new Error('Te groot')); return; }
+      body += c;
+    });
+    req.on('end', () => {
+      try { resolve(body ? JSON.parse(body) : {}); }
+      catch (e) { reject(new Error('Ongeldige JSON')); }
+    });
   });
+}
+
+function getUser(req) {
+  const auth = req.headers.authorization?.split(' ')[1];
+  if (!auth) return null;
+  try {
+    const email = Buffer.from(auth, 'base64').toString();
+    return db.users.find(u => u.email === email);
+  } catch { return null; }
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const pathname = url.pathname;
 
-  // CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
-  // API
   if (pathname.startsWith('/api/')) {
     res.setHeader('Content-Type', 'application/json');
 
     if (pathname === '/api/register' && req.method === 'POST') {
-      const { email, password } = await parseBody(req);
-      if (db.users.find(u => u.email === email)) {
-        res.writeHead(400); res.end(JSON.stringify({ error: 'E-mail al in gebruik' })); return;
+      try {
+        const { email, password } = await parseBody(req);
+        if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
+          res.writeHead(400); res.end(JSON.stringify({ error: 'E-mail en wachtwoord verplicht' })); return;
+        }
+        if (password.length < 6) {
+          res.writeHead(400); res.end(JSON.stringify({ error: 'Wachtwoord minstens 6 tekens' })); return;
+        }
+        const emailLower = email.toLowerCase().trim();
+        if (db.users.find(u => u.email === emailLower)) {
+          res.writeHead(400); res.end(JSON.stringify({ error: 'E-mail al in gebruik' })); return;
+        }
+        const user = { id: Date.now(), email: emailLower, password: hash(password), subscription: 'none' };
+        db.users.push(user);
+        save();
+        res.end(JSON.stringify({ token: Buffer.from(emailLower).toString('base64'), email: emailLower }));
+      } catch (e) {
+        res.writeHead(400); res.end(JSON.stringify({ error: e.message || 'Fout' }));
       }
-      const user = { id: Date.now(), email, password: hash(password), subscription: 'none' };
-      db.users.push(user);
-      save();
-      res.end(JSON.stringify({ token: Buffer.from(email).toString('base64'), email }));
       return;
     }
 
     if (pathname === '/api/login' && req.method === 'POST') {
-      const { email, password } = await parseBody(req);
-      const user = db.users.find(u => u.email === email && u.password === hash(password));
-      if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Ongeldig' })); return; }
-      res.end(JSON.stringify({ token: Buffer.from(email).toString('base64'), email, subscription: user.subscription }));
+      try {
+        const { email, password } = await parseBody(req);
+        if (!email || !password) { res.writeHead(400); res.end(JSON.stringify({ error: 'Vul e-mail en wachtwoord in' })); return; }
+        const emailLower = email.toLowerCase().trim();
+        const user = db.users.find(u => u.email === emailLower && u.password === hash(password));
+        if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Ongeldig' })); return; }
+        res.end(JSON.stringify({ token: Buffer.from(emailLower).toString('base64'), email: emailLower, subscription: user.subscription }));
+      } catch (e) {
+        res.writeHead(400); res.end(JSON.stringify({ error: 'Fout' }));
+      }
       return;
     }
 
@@ -76,18 +100,39 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // Simple auth via token = base64 email
-    const auth = req.headers.authorization?.split(' ')[1];
-    const email = auth ? Buffer.from(auth, 'base64').toString() : null;
-    const user = db.users.find(u => u.email === email);
+    const user = getUser(req);
 
     if (pathname === '/api/ads' && req.method === 'POST') {
       if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Login nodig' })); return; }
-      const body = await parseBody(req);
-      const ad = { id: Date.now(), ...body, boosted: 0, user_id: user.id };
-      db.ads.unshift(ad);
-      save();
-      res.end(JSON.stringify({ id: ad.id }));
+      try {
+        const body = await parseBody(req);
+        const { name, phone, category, location } = body;
+        if (!name || !phone || !category || !location) {
+          res.writeHead(400); res.end(JSON.stringify({ error: 'Naam, telefoon, categorie en locatie zijn verplicht' })); return;
+        }
+        if (body.category !== 'Jobs' && body.age && body.age < 18) {
+          res.writeHead(400); res.end(JSON.stringify({ error: 'Leeftijd moet minstens 18 zijn' })); return;
+        }
+        const ad = {
+          id: Date.now(),
+          name: String(name).slice(0, 100),
+          age: body.age ? Math.max(18, parseInt(body.age)) : null,
+          category,
+          subcategory: body.subcategory || '',
+          location,
+          description: String(body.description || '').slice(0, 2000),
+          phone: String(phone).slice(0, 50),
+          price: body.price ? parseInt(body.price) : null,
+          photo: body.photo && body.photo.startsWith('data:image/') ? body.photo : null,
+          boosted: 0,
+          user_id: user.id
+        };
+        db.ads.unshift(ad);
+        save();
+        res.end(JSON.stringify({ id: ad.id }));
+      } catch (e) {
+        res.writeHead(400); res.end(JSON.stringify({ error: e.message || 'Fout bij plaatsen' }));
+      }
       return;
     }
 
@@ -111,6 +156,7 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ ok: true }));
       return;
     }
+
     if (pathname.startsWith('/api/ads/') && req.method === 'DELETE') {
       const id = parseInt(pathname.split('/')[3]);
       if (!user) { res.writeHead(401); res.end('{}'); return; }
@@ -119,10 +165,11 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ ok: true }));
       return;
     }
+
     if (pathname === '/api/me' && req.method === 'GET') {
-      if (!user) { res.writeHead(401); res.end('{}'); return; }
+      if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Login nodig' })); return; }
       const myAds = db.ads.filter(a => a.user_id === user.id);
-      res.end(JSON.stringify({ user, ads: myAds }));
+      res.end(JSON.stringify({ user: { email: user.email, subscription: user.subscription }, ads: myAds }));
       return;
     }
 
@@ -139,7 +186,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static files
   let filePath = path.join(__dirname, '../public', pathname === '/' ? 'index.html' : pathname);
   if (!fs.existsSync(filePath)) filePath = path.join(__dirname, '../public/index.html');
   const ext = path.extname(filePath);
