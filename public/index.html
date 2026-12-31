@@ -27,7 +27,7 @@
       <a href="/" class="serif text-2xl text-amber-900">MaisonPrivé</a>
       <div class="flex items-center gap-3" id="headerActions">
         <a href="/sales.html" class="bg-amber-700 hover:bg-amber-800 text-white px-5 py-2 rounded-full text-sm font-medium">Plaats advertentie</a>
-        <button onclick="showLogin()" class="text-stone-600 hover:text-amber-800 px-4 py-2 text-sm">Inloggen</button>
+        <button onclick="showLogin()" class="text-stone-600 hover:text-amber-800 px-4 py-2 text-sm">Inloggen / Account</button>
       </div>
     </div>
     <nav class="border-t border-stone-100 bg-stone-50/80">
@@ -81,11 +81,12 @@
 
   <div id="loginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
     <div class="bg-white p-8 rounded-2xl w-full max-w-sm">
-      <h3 class="text-xl font-medium mb-4">Inloggen / Registreren</h3>
-      <input id="email" type="email" placeholder="E-mail" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-3">
-      <input id="password" type="password" placeholder="Wachtwoord" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-4">
-      <button onclick="login()" class="w-full bg-amber-700 text-white py-2 rounded-lg font-medium mb-2">Inloggen</button>
-      <button onclick="register()" class="w-full border border-stone-300 py-2 rounded-lg text-sm">Account aanmaken</button>
+      <h3 class="text-xl font-medium mb-2">Inloggen of account aanmaken</h3>
+      <p class="text-sm text-stone-500 mb-4">Vul je e-mail en wachtwoord in. Kies daarna wat je wilt doen.</p>
+      <input id="email" type="email" placeholder="E-mailadres" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-3">
+      <input id="password" type="password" placeholder="Wachtwoord (min. 6 tekens)" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-4">
+      <button onclick="login()" class="w-full bg-amber-700 text-white py-2.5 rounded-lg font-medium mb-2">Inloggen</button>
+      <button onclick="register()" class="w-full border-2 border-amber-700 text-amber-800 py-2.5 rounded-lg text-sm font-medium">Nieuw account aanmaken</button>
       <button onclick="document.getElementById('loginModal').classList.add('hidden')" class="mt-3 text-sm text-stone-500 w-full">Sluiten</button>
     </div>
   </div>
