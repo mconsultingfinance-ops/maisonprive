@@ -104,6 +104,8 @@
     const API = '';
     let authMode = 'login';
 
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
     function getToken() { return localStorage.getItem('token'); }
 
     async function loadAds() {
@@ -125,18 +127,18 @@
       grid.innerHTML = ads.map(ad => `
         <a href="detail.html?id=${ad.id}" class="block bg-white rounded-2xl shadow-sm border ${ad.boosted ? 'border-amber-300' : 'border-stone-100'} overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all relative">
           <div class="h-52 bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center text-stone-400 text-sm overflow-hidden">
-            ${ad.photo ? `<img src="${ad.photo}" class="w-full h-full object-cover">` : 'Foto'}
+            ${ad.photo ? `<img src="${esc(ad.photo)}" class="w-full h-full object-cover">` : 'Foto'}
           </div>
           <div class="p-5">
             <div class="flex justify-between items-start">
-              <h3 class="font-medium">${ad.name}, ${ad.age}j</h3>
+              <h3 class="font-medium">${esc(ad.name)}, ${ad.age || ''}j</h3>
               <button onclick="event.preventDefault(); toggleFav(${ad.id})" class="text-stone-400 hover:text-amber-600 text-lg">♥</button>
             </div>
             ${ad.boosted ? '<span class="text-[10px] uppercase bg-amber-600 text-white px-2 py-0.5 rounded-full absolute top-3 right-3">Boost</span>' : ''}
-            <p class="text-xs text-amber-700 font-medium mt-1">${ad.category}${ad.subcategory ? ' • ' + ad.subcategory : ''} • ${ad.location}</p>
-            <p class="text-sm mt-3 text-stone-600 line-clamp-2">${ad.description}</p>
+            <p class="text-xs text-amber-700 font-medium mt-1">${esc(ad.category)}${ad.subcategory ? ' • ' + esc(ad.subcategory) : ''} • ${esc(ad.location)}</p>
+            <p class="text-sm mt-3 text-stone-600 line-clamp-2">${esc(ad.description)}</p>
             ${ad.price ? `<p class="text-xs text-stone-500 mt-2">vanaf €${ad.price}</p>` : ''}
-            <p class="text-sm font-medium mt-4">${ad.phone}</p>
+            <p class="text-sm font-medium mt-4">${esc(ad.phone)}</p>
           </div>
         </a>
       `).join('');
@@ -206,6 +208,8 @@
     }
 
     function logout() {
+      const token = getToken();
+      if (token) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
       localStorage.removeItem('token');
       localStorage.removeItem('email');
       location.reload();
