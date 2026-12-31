@@ -143,39 +143,55 @@
     function showLogin() { document.getElementById('loginModal').classList.remove('hidden'); }
 
     async function login() {
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      const res = await fetch(API + '/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (data.token) {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('email', data.email);
-        updateHeader();
-        document.getElementById('loginModal').classList.add('hidden');
-        alert('Ingelogd!');
-      } else alert(data.error || 'Fout');
+      if (!email || !password) { alert('Vul e-mail en wachtwoord in.'); return; }
+      try {
+        const res = await fetch(API + '/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('email', data.email);
+          updateHeader();
+          document.getElementById('loginModal').classList.add('hidden');
+          alert('Ingelogd!');
+        } else {
+          alert(data.error || 'Inloggen mislukt. Controleer je gegevens.');
+        }
+      } catch (e) {
+        alert('Fout bij verbinden met de server.');
+        console.error(e);
+      }
     }
 
     async function register() {
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      const res = await fetch(API + '/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (data.token) {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('email', data.email);
-        updateHeader();
-        document.getElementById('loginModal').classList.add('hidden');
-        alert('Account aangemaakt en ingelogd!');
-      } else alert(data.error || 'Fout');
+      if (!email || !password) { alert('Vul e-mail en wachtwoord in.'); return; }
+      try {
+        const res = await fetch(API + '/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('email', data.email);
+          updateHeader();
+          document.getElementById('loginModal').classList.add('hidden');
+          alert('Account aangemaakt en ingelogd!');
+        } else {
+          alert(data.error || 'Registratie mislukt. Probeer een ander e-mailadres.');
+        }
+      } catch (e) {
+        alert('Fout bij verbinden met de server. Probeer opnieuw.');
+        console.error(e);
+      }
     }
 
     function updateHeader() {
