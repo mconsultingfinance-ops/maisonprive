@@ -81,12 +81,12 @@
 
   <div id="loginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
     <div class="bg-white p-8 rounded-2xl w-full max-w-sm">
-      <h3 class="text-xl font-medium mb-2">Inloggen of account aanmaken</h3>
-      <p class="text-sm text-stone-500 mb-4">Vul je e-mail en wachtwoord in. Kies daarna wat je wilt doen.</p>
+      <h3 id="modalTitle" class="text-xl font-medium mb-2">Inloggen</h3>
+      <p id="modalSub" class="text-sm text-stone-500 mb-4">Heb je al een account? Vul je gegevens in.</p>
       <input id="email" type="email" placeholder="E-mailadres" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-3">
-      <input id="password" type="password" placeholder="Wachtwoord (min. 6 tekens)" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-4">
-      <button onclick="login()" class="w-full bg-amber-700 text-white py-2.5 rounded-lg font-medium mb-2">Inloggen</button>
-      <button onclick="register()" class="w-full border-2 border-amber-700 text-amber-800 py-2.5 rounded-lg text-sm font-medium">Nieuw account aanmaken</button>
+      <input id="password" type="password" placeholder="Wachtwoord" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-4">
+      <button id="mainBtn" onclick="doAuth()" class="w-full bg-amber-700 text-white py-2.5 rounded-lg font-medium mb-2">Inloggen</button>
+      <button id="switchBtn" onclick="toggleMode()" class="w-full border border-stone-300 py-2.5 rounded-lg text-sm">Nog geen account? Maak er een aan</button>
       <button onclick="document.getElementById('loginModal').classList.add('hidden')" class="mt-3 text-sm text-stone-500 w-full">Sluiten</button>
     </div>
   </div>
@@ -102,6 +102,7 @@
 
   <script>
     const API = '';
+    let authMode = 'login';
 
     function getToken() { return localStorage.getItem('token'); }
 
@@ -141,14 +142,36 @@
       `).join('');
     }
 
-    function showLogin() { document.getElementById('loginModal').classList.remove('hidden'); }
+    function showLogin() { 
+      authMode = 'login';
+      updateModal();
+      document.getElementById('loginModal').classList.remove('hidden'); 
+    }
 
-    async function login() {
+    function toggleMode() {
+      authMode = authMode === 'login' ? 'register' : 'login';
+      updateModal();
+    }
+
+    function updateModal() {
+      const isLogin = authMode === 'login';
+      document.getElementById('modalTitle').textContent = isLogin ? 'Inloggen' : 'Account aanmaken';
+      document.getElementById('modalSub').textContent = isLogin 
+        ? 'Heb je al een account? Vul je gegevens in.' 
+        : 'Maak een nieuw account aan om advertenties te plaatsen.';
+      document.getElementById('mainBtn').textContent = isLogin ? 'Inloggen' : 'Account aanmaken';
+      document.getElementById('switchBtn').textContent = isLogin 
+        ? 'Nog geen account? Maak er een aan' 
+        : 'Heb je al een account? Log in';
+    }
+
+    async function doAuth() {
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       if (!email || !password) { alert('Vul e-mail en wachtwoord in.'); return; }
+      const endpoint = authMode === 'login' ? '/api/login' : '/api/register';
       try {
-        const res = await fetch(API + '/api/login', {
+        const res = await fetch(API + endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
@@ -159,38 +182,12 @@
           localStorage.setItem('email', data.email);
           updateHeader();
           document.getElementById('loginModal').classList.add('hidden');
-          alert('Ingelogd!');
+          alert(authMode === 'login' ? 'Ingelogd!' : 'Account aangemaakt en ingelogd!');
         } else {
-          alert(data.error || 'Inloggen mislukt. Controleer je gegevens.');
+          alert(data.error || (authMode === 'login' ? 'Inloggen mislukt.' : 'Registratie mislukt. Probeer een ander e-mailadres.'));
         }
       } catch (e) {
         alert('Fout bij verbinden met de server.');
-        console.error(e);
-      }
-    }
-
-    async function register() {
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      if (!email || !password) { alert('Vul e-mail en wachtwoord in.'); return; }
-      try {
-        const res = await fetch(API + '/api/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
-        });
-        const data = await res.json();
-        if (data.token) {
-          localStorage.setItem('token', data.token);
-          localStorage.setItem('email', data.email);
-          updateHeader();
-          document.getElementById('loginModal').classList.add('hidden');
-          alert('Account aangemaakt en ingelogd!');
-        } else {
-          alert(data.error || 'Registratie mislukt. Probeer een ander e-mailadres.');
-        }
-      } catch (e) {
-        alert('Fout bij verbinden met de server. Probeer opnieuw.');
         console.error(e);
       }
     }
