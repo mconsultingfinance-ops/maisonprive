@@ -136,7 +136,7 @@
           alert('Advertentie geplaatst!');
           location.reload();
         } else {
-          alert(data.error || 'Plaatsen mislukt. Ben je ingelogd en heb je een abonnement?');
+          alert(data.error || 'Plaatsen mislukt.');
         }
       } catch (e) {
         alert('Fout bij plaatsen. Probeer opnieuw.');
@@ -166,12 +166,11 @@
     }
 
     async function boost(id) {
-      await fetch('/api/boost', {
+      await fetch('/api/ads/' + id + '/boost', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ id })
+        headers: { Authorization: 'Bearer ' + token }
       });
-      alert('Boost geactiveerd voor 6 uur!');
+      alert('Boost geactiveerd!');
       loadMe();
     }
 
