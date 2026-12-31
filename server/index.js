@@ -6,20 +6,43 @@ const crypto = require('crypto');
 const PORT = process.env.PORT || 3000;
 const DB_FILE = path.join(__dirname, 'db.json');
 
-let db = { users: [], ads: [] };
+let db = { users: [], ads: [], sessions: [] };
 if (fs.existsSync(DB_FILE)) {
   db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+  if (!db.sessions) db.sessions = [];
 } else {
   db.ads = [
-    { id: 1, name: 'Laura', age: 28, category: 'Privé', subcategory: 'Dames', location: 'Antwerpen', description: 'Rustige en aandachtige ontvangst in een comfortabele omgeving.', phone: '0470 12 34 56', boosted: 1, user_id: null, price: 150 },
-    { id: 2, name: 'Sophie', age: 32, category: 'Escort', subcategory: 'Dames', location: 'Gent', description: 'Stijlvol gezelschap voor een avond of langer.', phone: '0495 67 89 01', boosted: 0, user_id: null, price: 200 }
+    { id: 1, name: 'Laura', age: 28, category: 'Privé', subcategory: 'Dames', location: 'Antwerpen', description: 'Rustige en aandachtige ontvangst in een comfortabele omgeving.', phone: '0470 12 34 56', boosted: 1, user_id: null, price: 150 }
   ];
   save();
 }
 
 function save() { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
 
-function hash(pw) { return crypto.createHash('sha256').update(pw).digest('hex'); }
+function hashPassword(pw, salt = crypto.randomBytes(16).toString('hex')) {
+  const hash = crypto.scryptSync(pw, salt, 64).toString('hex');
+  return { hash, salt };
+}
+
+function verifyPassword(pw, hash, salt) {
+  const test = crypto.scryptSync(pw, salt, 64).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(test, 'hex'));
+}
+
+function createSession(userId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  db.sessions.push({ token, userId, created: Date.now() });
+  save();
+  return token;
+}
+
+function getUser(req) {
+  const auth = req.headers.authorization?.split(' ')[1];
+  if (!auth) return null;
+  const session = db.sessions.find(s => s.token === auth);
+  if (!session) return null;
+  return db.users.find(u => u.id === session.userId);
+}
 
 function parseBody(req) {
   return new Promise((resolve, reject) => {
@@ -35,15 +58,6 @@ function parseBody(req) {
       catch (e) { reject(new Error('Ongeldige JSON')); }
     });
   });
-}
-
-function getUser(req) {
-  const auth = req.headers.authorization?.split(' ')[1];
-  if (!auth) return null;
-  try {
-    const email = Buffer.from(auth, 'base64').toString();
-    return db.users.find(u => u.email === email);
-  } catch { return null; }
 }
 
 const server = http.createServer(async (req, res) => {
@@ -70,10 +84,12 @@ const server = http.createServer(async (req, res) => {
         if (db.users.find(u => u.email === emailLower)) {
           res.writeHead(400); res.end(JSON.stringify({ error: 'E-mail al in gebruik' })); return;
         }
-        const user = { id: Date.now(), email: emailLower, password: hash(password), subscription: 'none' };
+        const { hash: pwHash, salt } = hashPassword(password);
+        const user = { id: Date.now(), email: emailLower, password: pwHash, salt, subscription: 'none' };
         db.users.push(user);
+        const token = createSession(user.id);
         save();
-        res.end(JSON.stringify({ token: Buffer.from(emailLower).toString('base64'), email: emailLower }));
+        res.end(JSON.stringify({ token, email: emailLower }));
       } catch (e) {
         res.writeHead(400); res.end(JSON.stringify({ error: e.message || 'Fout' }));
       }
@@ -85,12 +101,25 @@ const server = http.createServer(async (req, res) => {
         const { email, password } = await parseBody(req);
         if (!email || !password) { res.writeHead(400); res.end(JSON.stringify({ error: 'Vul e-mail en wachtwoord in' })); return; }
         const emailLower = email.toLowerCase().trim();
-        const user = db.users.find(u => u.email === emailLower && u.password === hash(password));
-        if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Ongeldig' })); return; }
-        res.end(JSON.stringify({ token: Buffer.from(emailLower).toString('base64'), email: emailLower, subscription: user.subscription }));
+        const user = db.users.find(u => u.email === emailLower);
+        if (!user || !verifyPassword(password, user.password, user.salt)) {
+          res.writeHead(401); res.end(JSON.stringify({ error: 'Ongeldig' })); return;
+        }
+        const token = createSession(user.id);
+        res.end(JSON.stringify({ token, email: emailLower, subscription: user.subscription }));
       } catch (e) {
         res.writeHead(400); res.end(JSON.stringify({ error: 'Fout' }));
       }
+      return;
+    }
+
+    if (pathname === '/api/logout' && req.method === 'POST') {
+      const auth = req.headers.authorization?.split(' ')[1];
+      if (auth) {
+        db.sessions = db.sessions.filter(s => s.token !== auth);
+        save();
+      }
+      res.end(JSON.stringify({ ok: true }));
       return;
     }
 
@@ -140,7 +169,7 @@ const server = http.createServer(async (req, res) => {
       const id = parseInt(pathname.split('/')[3]);
       const ad = db.ads.find(a => a.id === id && a.user_id === user?.id);
       if (ad) { ad.boosted = 1; save(); }
-      res.end(JSON.stringify({ ok: true }));
+      res.end(JSON.stringify({ ok: !!ad }));
       return;
     }
 
@@ -149,18 +178,27 @@ const server = http.createServer(async (req, res) => {
       if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Login nodig' })); return; }
       const body = await parseBody(req);
       const ad = db.ads.find(a => a.id === id && a.user_id === user.id);
-      if (ad) {
-        Object.assign(ad, body);
-        save();
-      }
+      if (!ad) { res.writeHead(404); res.end(JSON.stringify({ error: 'Niet gevonden' })); return; }
+      if (body.name) ad.name = String(body.name).slice(0, 100);
+      if (body.age !== undefined) ad.age = body.age ? Math.max(18, parseInt(body.age)) : null;
+      if (body.category) ad.category = body.category;
+      if (body.subcategory !== undefined) ad.subcategory = body.subcategory;
+      if (body.location) ad.location = body.location;
+      if (body.description !== undefined) ad.description = String(body.description).slice(0, 2000);
+      if (body.phone) ad.phone = String(body.phone).slice(0, 50);
+      if (body.price !== undefined) ad.price = body.price ? parseInt(body.price) : null;
+      if (body.photo !== undefined) ad.photo = body.photo && body.photo.startsWith('data:image/') ? body.photo : null;
+      save();
       res.end(JSON.stringify({ ok: true }));
       return;
     }
 
     if (pathname.startsWith('/api/ads/') && req.method === 'DELETE') {
       const id = parseInt(pathname.split('/')[3]);
-      if (!user) { res.writeHead(401); res.end('{}'); return; }
+      if (!user) { res.writeHead(401); res.end(JSON.stringify({ error: 'Login nodig' })); return; }
+      const before = db.ads.length;
       db.ads = db.ads.filter(a => !(a.id === id && a.user_id === user.id));
+      if (db.ads.length === before) { res.writeHead(404); res.end(JSON.stringify({ error: 'Niet gevonden' })); return; }
       save();
       res.end(JSON.stringify({ ok: true }));
       return;
