@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advertentie – MaisonPrivé</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .serif { font-family: 'Playfair Display', serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased">
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-40">
+    <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="/" class="serif text-2xl text-amber-900">MaisonPrivé</a>
+      <a href="/" class="text-sm text-stone-600 hover:text-amber-800">← Terug naar overzicht</a>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-6 py-10 max-w-4xl">
+    <div id="content" class="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
+      <div id="photoArea" class="h-80 bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center text-stone-400 overflow-hidden">Foto</div>
+      <div class="p-8">
+        <div class="flex justify-between items-start mb-4">
+          <div>
+            <h1 id="title" class="text-3xl serif font-medium">Laden...</h1>
+            <p id="meta" class="text-amber-700 font-medium mt-1"></p>
+          </div>
+          <span id="boost" class="hidden text-xs uppercase bg-amber-600 text-white px-3 py-1 rounded-full">Boost</span>
+        </div>
+        <p id="desc" class="text-stone-700 leading-relaxed mt-6"></p>
+        <div class="mt-8 pt-6 border-t border-stone-100">
+          <p class="text-sm text-stone-500">Contact</p>
+          <p id="phone" class="text-lg font-medium mt-1"></p>
+          <div class="flex gap-3 mt-4">
+            <a id="wa" href="#" class="bg-green-600 text-white px-5 py-2 rounded-full text-sm">WhatsApp</a>
+            <a id="tel" href="#" class="border border-stone-300 px-5 py-2 rounded-full text-sm">Bel</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-stone-200 py-8 text-center text-sm text-stone-500 mt-12">
+    <span class="serif text-amber-900">MaisonPrivé</span> • Alleen 18+
+  </footer>
+
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    async function load() {
+      const res = await fetch('/api/ads');
+      const ads = await res.json();
+      const ad = ads.find(a => a.id == id);
+      if (!ad) { document.getElementById('title').textContent = 'Niet gevonden'; return; }
+      if (ad.photo) {
+        document.getElementById('photoArea').innerHTML = `<img src="${ad.photo}" class="w-full h-full object-cover">`;
+      }
+      document.getElementById('title').textContent = `${ad.name}, ${ad.age}j`;
+      document.getElementById('meta').textContent = `${ad.category} • ${ad.location}`;
+      document.getElementById('desc').textContent = ad.description;
+      document.getElementById('phone').textContent = ad.phone;
+      document.getElementById('wa').href = `https://wa.me/32${ad.phone.replace(/\s/g,'').slice(1)}`;
+      document.getElementById('tel').href = `tel:${ad.phone}`;
+      if (ad.boosted) document.getElementById('boost').classList.remove('hidden');
+      document.title = `${ad.name} – MaisonPrivé`;
+    }
+    load();
+  </script>
+</body>
+</html>
