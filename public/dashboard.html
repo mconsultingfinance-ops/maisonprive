@@ -105,29 +105,43 @@
     }
 
     async function postAd() {
-      const photoFile = document.getElementById('newPhoto').files[0];
+      const name = document.getElementById('newName').value.trim();
+      const phone = document.getElementById('newPhone').value.trim();
+      if (!name || !phone) { alert('Naam en telefoon zijn verplicht.'); return; }
+
+      const fileInput = document.getElementById('newPhoto');
       let photo = null;
-      if (photoFile) {
-        photo = await compressImage(photoFile);
+      if (fileInput.files[0]) {
+        try { photo = await compressImage(fileInput.files[0]); } catch(e) { console.error(e); }
       }
       const body = {
-        name: document.getElementById('newName').value,
+        name,
         age: parseInt(document.getElementById('newAge').value) || null,
         category: document.getElementById('newCat').value,
         subcategory: document.getElementById('newSub').value || null,
         location: document.getElementById('newLoc').value,
         price: parseInt(document.getElementById('newPrice').value) || null,
         description: document.getElementById('newDesc').value,
-        phone: document.getElementById('newPhone').value,
+        phone,
         photo
       };
-      await fetch('/api/ads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify(body)
-      });
-      document.getElementById('postForm').classList.add('hidden');
-      loadMe();
+      try {
+        const res = await fetch('/api/ads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.id) {
+          alert('Advertentie geplaatst!');
+          location.reload();
+        } else {
+          alert(data.error || 'Plaatsen mislukt. Ben je ingelogd en heb je een abonnement?');
+        }
+      } catch (e) {
+        alert('Fout bij plaatsen. Probeer opnieuw.');
+        console.error(e);
+      }
     }
 
     function compressImage(file) {
