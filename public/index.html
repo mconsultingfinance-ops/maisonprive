@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MaisonPrivé – Privé, Escort & Massage in België</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .serif { font-family: 'Playfair Display', serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased">
+  <div id="ageGate" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
+    <div class="bg-white p-10 rounded-2xl max-w-md text-center shadow-2xl border border-stone-100">
+      <p class="serif text-2xl text-amber-800 mb-3">MaisonPrivé</p>
+      <h2 class="text-xl font-medium mb-4">18+</h2>
+      <p class="text-stone-600 mb-8 text-sm leading-relaxed">Deze website bevat advertenties voor volwassenen.</p>
+      <button onclick="document.getElementById('ageGate').style.display='none'" class="bg-amber-700 hover:bg-amber-800 text-white px-10 py-3 rounded-full text-sm font-medium transition">Ik ben 18 of ouder</button>
+    </div>
+  </div>
+
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-40">
+    <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="/" class="serif text-2xl text-amber-900">MaisonPrivé</a>
+      <div class="flex items-center gap-3" id="headerActions">
+        <a href="/sales.html" class="bg-amber-700 hover:bg-amber-800 text-white px-5 py-2 rounded-full text-sm font-medium">Plaats advertentie</a>
+        <button onclick="showLogin()" class="text-stone-600 hover:text-amber-800 px-4 py-2 text-sm">Inloggen</button>
+      </div>
+    </div>
+    <nav class="border-t border-stone-100 bg-stone-50/80">
+      <div class="container mx-auto px-6 py-3 flex gap-6 text-sm overflow-x-auto">
+        <a href="#" class="text-amber-800 font-medium border-b-2 border-amber-700 pb-1">Alle</a>
+        <a href="#" class="text-stone-600 hover:text-amber-800">Privé ontvangst</a>
+        <a href="#" class="text-stone-600 hover:text-amber-800">Escort</a>
+        <a href="#" class="text-stone-600 hover:text-amber-800">Massage</a>
+        <a href="#" class="text-stone-600 hover:text-amber-800">Swingers</a>
+        <a href="/jobs.html" class="text-stone-600 hover:text-amber-800">Jobs</a>
+        <a href="/webcam.html" class="text-stone-600 hover:text-amber-800">Webcam</a>
+        <a href="/adressen.html" class="text-stone-600 hover:text-amber-800">Adressen</a>
+        <a href="/antwerpen.html" class="text-stone-600 hover:text-amber-800">Antwerpen</a>
+        <a href="/gent.html" class="text-stone-600 hover:text-amber-800">Gent</a>
+        <a href="/brussel.html" class="text-stone-600 hover:text-amber-800">Brussel</a>
+        <a href="/leuven.html" class="text-stone-600 hover:text-amber-800">Leuven</a>
+        <a href="/limburg.html" class="text-stone-600 hover:text-amber-800">Limburg</a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="bg-white border-b border-stone-100 py-4">
+    <div class="container mx-auto px-6 flex flex-wrap gap-3 items-center">
+      <input id="searchInput" type="text" placeholder="Zoek op naam of beschrijving..." class="border border-stone-200 rounded-full px-4 py-2 text-sm w-64">
+      <select id="filterLoc" class="border border-stone-200 rounded-full px-4 py-2 text-sm bg-white">
+        <option value="">Alle locaties</option>
+        <option>Antwerpen</option>
+        <option>Gent</option>
+        <option>Brussel</option>
+        <option>Leuven</option>
+        <option>Limburg</option>
+      </select>
+      <select id="filterCat" class="border border-stone-200 rounded-full px-4 py-2 text-sm bg-white">
+        <option value="">Alle categorieën</option>
+        <option>Privé</option>
+        <option>Escort</option>
+        <option>Massage</option>
+        <option>Swingers</option>
+        <option>Jobs</option>
+      </select>
+      <input id="ageFrom" type="number" placeholder="Leeftijd van" class="border border-stone-200 rounded-full px-4 py-2 text-sm w-32">
+      <input id="ageTo" type="number" placeholder="tot" class="border border-stone-200 rounded-full px-4 py-2 text-sm w-24">
+      <input id="priceMax" type="number" placeholder="Prijs tot €" class="border border-stone-200 rounded-full px-4 py-2 text-sm w-32">
+      <button onclick="loadAds()" class="bg-amber-700 hover:bg-amber-800 text-white px-6 py-2 rounded-full text-sm font-medium">Toon resultaten</button>
+    </div>
+  </div>
+
+  <main class="container mx-auto px-6 py-10">
+    <div id="adsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+  </main>
+
+  <div id="loginModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+    <div class="bg-white p-8 rounded-2xl w-full max-w-sm">
+      <h3 class="text-xl font-medium mb-4">Inloggen / Registreren</h3>
+      <input id="email" type="email" placeholder="E-mail" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-3">
+      <input id="password" type="password" placeholder="Wachtwoord" class="w-full border border-stone-200 rounded-lg px-4 py-2 mb-4">
+      <button onclick="login()" class="w-full bg-amber-700 text-white py-2 rounded-lg font-medium mb-2">Inloggen</button>
+      <button onclick="register()" class="w-full border border-stone-300 py-2 rounded-lg text-sm">Account aanmaken</button>
+      <button onclick="document.getElementById('loginModal').classList.add('hidden')" class="mt-3 text-sm text-stone-500 w-full">Sluiten</button>
+    </div>
+  </div>
+
+  <footer class="border-t border-stone-200 py-8 text-center text-sm text-stone-500">
+    <span class="serif text-amber-900">MaisonPrivé</span> • Alleen 18+ • Geen credits, geen verborgen kosten<br>
+    <a href="/privacy.html" class="text-xs hover:underline">Privacy & Voorwaarden</a> • 
+    <a href="/contact.html" class="text-xs hover:underline">Contact</a> • 
+    <a href="/antwerpen.html" class="text-xs hover:underline">Antwerpen</a> • 
+    <a href="/gent.html" class="text-xs hover:underline">Gent</a> • 
+    <a href="/brussel.html" class="text-xs hover:underline">Brussel</a>
+  </footer>
+
+  <script>
+    const API = '';
+
+    function getToken() { return localStorage.getItem('token'); }
+
+    async function loadAds() {
+      const res = await fetch(API + '/api/ads');
+      let ads = await res.json();
+      const loc = document.getElementById('filterLoc').value;
+      const cat = document.getElementById('filterCat').value;
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const ageFrom = parseInt(document.getElementById('ageFrom').value) || 0;
+      const ageTo = parseInt(document.getElementById('ageTo').value) || 99;
+      const priceMax = parseInt(document.getElementById('priceMax').value) || 9999;
+      if (loc) ads = ads.filter(a => a.location === loc);
+      if (cat) ads = ads.filter(a => a.category === cat);
+      if (search) ads = ads.filter(a => (a.name + ' ' + a.description).toLowerCase().includes(search));
+      ads = ads.filter(a => !a.age || (a.age >= ageFrom && a.age <= ageTo));
+      ads = ads.filter(a => !a.price || a.price <= priceMax);
+
+      const grid = document.getElementById('adsGrid');
+      grid.innerHTML = ads.map(ad => `
+        <a href="detail.html?id=${ad.id}" class="block bg-white rounded-2xl shadow-sm border ${ad.boosted ? 'border-amber-300' : 'border-stone-100'} overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all relative">
+          <div class="h-52 bg-gradient-to-br from-amber-50 to-stone-100 flex items-center justify-center text-stone-400 text-sm overflow-hidden">
+            ${ad.photo ? `<img src="${ad.photo}" class="w-full h-full object-cover">` : 'Foto'}
+          </div>
+          <div class="p-5">
+            <div class="flex justify-between items-start">
+              <h3 class="font-medium">${ad.name}, ${ad.age}j</h3>
+              <button onclick="event.preventDefault(); toggleFav(${ad.id})" class="text-stone-400 hover:text-amber-600 text-lg">♥</button>
+            </div>
+            ${ad.boosted ? '<span class="text-[10px] uppercase bg-amber-600 text-white px-2 py-0.5 rounded-full absolute top-3 right-3">Boost</span>' : ''}
+            <p class="text-xs text-amber-700 font-medium mt-1">${ad.category}${ad.subcategory ? ' • ' + ad.subcategory : ''} • ${ad.location}</p>
+            <p class="text-sm mt-3 text-stone-600 line-clamp-2">${ad.description}</p>
+            ${ad.price ? `<p class="text-xs text-stone-500 mt-2">vanaf €${ad.price}</p>` : ''}
+            <p class="text-sm font-medium mt-4">${ad.phone}</p>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    function showLogin() { document.getElementById('loginModal').classList.remove('hidden'); }
+
+    async function login() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch(API + '/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('email', data.email);
+        updateHeader();
+        document.getElementById('loginModal').classList.add('hidden');
+        alert('Ingelogd!');
+      } else alert(data.error || 'Fout');
+    }
+
+    async function register() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch(API + '/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('email', data.email);
+        updateHeader();
+        document.getElementById('loginModal').classList.add('hidden');
+        alert('Account aangemaakt en ingelogd!');
+      } else alert(data.error || 'Fout');
+    }
+
+    function updateHeader() {
+      const token = getToken();
+      const actions = document.getElementById('headerActions');
+      if (token) {
+        actions.innerHTML = `
+          <a href="/sales.html" class="bg-amber-700 hover:bg-amber-800 text-white px-5 py-2 rounded-full text-sm font-medium">Plaats advertentie</a>
+          <a href="/dashboard.html" class="text-stone-600 hover:text-amber-800 px-4 py-2 text-sm">Dashboard</a>
+          <a href="/favorieten.html" class="text-stone-600 hover:text-amber-800 px-4 py-2 text-sm">Favorieten</a>
+          <button onclick="logout()" class="text-sm text-stone-500">Uitloggen</button>
+        `;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('email');
+      location.reload();
+    }
+
+    function toggleFav(id) {
+      let favs = JSON.parse(localStorage.getItem('favs') || '[]');
+      if (favs.includes(id)) favs = favs.filter(f => f !== id);
+      else favs.push(id);
+      localStorage.setItem('favs', JSON.stringify(favs));
+      alert(favs.includes(id) ? 'Toegevoegd aan favorieten' : 'Verwijderd uit favorieten');
+    }
+
+    updateHeader();
+    loadAds();
+  </script>
+</body>
+</html>
